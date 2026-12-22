@@ -1329,6 +1329,107 @@ body {
   display: block;
 }
 
+.op-card.is-skipped {
+  opacity: 0.48;
+  background: var(--surface-alt);
+  border-style: dashed;
+}
+
+.op-card.is-skipped:hover {
+  opacity: 0.72;
+}
+
+.op-card.is-not-arrived {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  border-left: 5px solid var(--danger);
+}
+
+.btn-skip {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-skip:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.btn-skip.active {
+  background: var(--text-muted);
+  border-color: var(--text-muted);
+  color: #fff;
+}
+
+.btn-not-arrived {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fecaca;
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-not-arrived:hover {
+  background: var(--danger-soft);
+}
+
+.btn-not-arrived.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.deliv-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 12px 0;
+}
+
+.deliv-tab {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.deliv-tab:hover {
+  color: var(--text);
+}
+
+.deliv-tab.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.deliv-tab.tab-danger.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
 </style>
 </head>
 <body>
@@ -1438,6 +1539,7 @@ body {
               <option value="all">Todos os estados</option>
               <option value="pending">Apenas pendentes</option>
               <option value="done">Apenas feitos</option>
+              <option value="skipped">Apenas "Não Pedir"</option>
             </select>
           </div>
         </div>
@@ -1465,6 +1567,7 @@ body {
               </div>
               <span class="col-counter" id="deliveriesColCounter">0/0</span>
             </div>
+            <div class="deliv-tabs no-print" id="deliveryTabs"></div>
             <div class="cards-list" id="deliveriesList"></div>
           </div>
         </div>
@@ -2296,6 +2399,7 @@ const state = {
   daySearch: "",
   dayCutoff: "all",
   dayStatus: "all",
+  deliveryTab: "all",
   supplierSearch: "",
   supplierDayFilter: "all",
   activeNoteContext: null
@@ -2636,8 +2740,11 @@ function renderDayView() {
   const allOrders = getOrdersForDate(state.selectedDate);
   const allDeliveries = getDeliveriesForDate(state.selectedDate);
   const doneOrders = allOrders.filter(o => o.record.done).length;
-  const pendingOrders = allOrders.length - doneOrders;
+  const skippedOrdersCount = allOrders.filter(o => o.record.skip).length;
+  const activeOrdersTotal = allOrders.length - skippedOrdersCount;
+  const pendingOrders = activeOrdersTotal - doneOrders;
   const receivedDeliveries = allDeliveries.filter(d => d.delivRecord.received).length;
+  const notArrivedDeliveries = allDeliveries.filter(d => d.delivRecord.notArrived).length;
   const confirmedIncoming = allDeliveries.filter(d => d.orderRecord.done).length;
 
   document.getElementById("dayKpis").innerHTML = `
@@ -2648,13 +2755,13 @@ function renderDayView() {
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Pedidos a Fazer</div>
-      <div class="kpi-value" style="color:var(--primary)">${doneOrders} <span style="font-size:0.95rem;color:var(--text-muted);font-weight:600">/ ${allOrders.length} feitos</span></div>
-      <div class="kpi-sub">${pendingOrders === 0 ? "Tudo enviado!" : `${pendingOrders} pendente(s)`}</div>
+      <div class="kpi-value" style="color:var(--primary)">${doneOrders} <span style="font-size:0.95rem;color:var(--text-muted);font-weight:600">/ ${activeOrdersTotal} feitos</span></div>
+      <div class="kpi-sub">${pendingOrders === 0 ? "Tudo enviado!" : `${pendingOrders} pendente(s)`}${skippedOrdersCount ? ` • ${skippedOrdersCount} não pedir` : ""}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Entregas Previstas</div>
       <div class="kpi-value" style="color:var(--teal)">${receivedDeliveries} <span style="font-size:0.95rem;color:var(--text-muted);font-weight:600">/ ${allDeliveries.length} recebidas</span></div>
-      <div class="kpi-sub">${confirmedIncoming} com pedido registado</div>
+      <div class="kpi-sub">${confirmedIncoming} com pedido registado${notArrivedDeliveries ? ` • ${notArrivedDeliveries} não chegou` : ""}</div>
     </div>
   `;
 
@@ -2663,12 +2770,13 @@ function renderDayView() {
   const filteredOrders = allOrders.filter(item => {
     if (search && !item.supplier.name.toLowerCase().includes(search)) return false;
     if (state.dayCutoff !== "all" && item.supplier.cutoff !== state.dayCutoff) return false;
-    if (state.dayStatus === "pending" && item.record.done) return false;
+    if (state.dayStatus === "pending" && (item.record.done || item.record.skip)) return false;
     if (state.dayStatus === "done" && !item.record.done) return false;
+    if (state.dayStatus === "skipped" && !item.record.skip) return false;
     return true;
   });
 
-  document.getElementById("ordersColCounter").textContent = `${doneOrders}/${allOrders.length}`;
+  document.getElementById("ordersColCounter").textContent = `${doneOrders}/${activeOrdersTotal}`;
 
   const ordersList = document.getElementById("ordersList");
   if (filteredOrders.length === 0) {
@@ -2678,9 +2786,61 @@ function renderDayView() {
     const isToday = selectedISO === todayISO;
     const nowHHMM = getCurrentTimeHHMM();
 
-    // Group by cutoff time
+    const activeOrders = filteredOrders.filter(item => !item.record.skip);
+    const skippedOrders = filteredOrders.filter(item => item.record.skip);
+
+    const buildOrderCard = (item) => {
+      const isSkipped = Boolean(item.record.skip);
+      const minsLeft = isToday ? minutesBetween(nowHHMM, item.supplier.cutoff) : 999;
+      const isOverdue = !isSkipped && isToday && !item.record.done && minsLeft < 0;
+      const isSoon = !isSkipped && isToday && !item.record.done && minsLeft >= 0 && minsLeft <= 60;
+
+      const card = document.createElement("div");
+      card.className = `op-card ${item.record.done ? "is-done" : ""} ${isSkipped ? "is-skipped" : ""} ${isOverdue ? "is-overdue" : isSoon ? "is-soon" : ""}`;
+
+      const arrivalText = `Chega ${DAY_NAMES[item.arrivalDate.getDay()]} (${formatShortDate(item.arrivalDate)})`;
+      const timeBadgeClass = isOverdue ? "overdue" : isSoon ? "soon" : "";
+
+      card.innerHTML = `
+        <div class="op-card-main">
+          <div class="op-title">${escapeHtml(item.supplier.name)}</div>
+          <div class="op-meta">
+            <span class="pill pill-time ${timeBadgeClass}">⏰ Até ${item.supplier.cutoff}</span>
+            <span class="pill pill-arrival">🚚 ${arrivalText}</span>
+            ${item.rule.note === "SOS" ? `<span class="pill pill-sos">🚨 SOS</span>` : ""}
+            ${item.supplier.specialNote ? `<span class="pill pill-warn">ℹ️ ${escapeHtml(item.supplier.specialNote)}</span>` : ""}
+            ${item.record.done && item.record.timestamp ? `<span class="pill pill-done-info">✓ Feito às ${item.record.timestamp}</span>` : ""}
+            ${isSkipped ? `<span class="pill pill-time">🚫 Não pedir</span>` : ""}
+          </div>
+          ${item.record.note ? `<div class="op-note-preview">📝 ${escapeHtml(item.record.note)}</div>` : ""}
+        </div>
+        <div class="op-card-actions">
+          <button class="btn-check ${item.record.done ? "checked" : ""}">
+            ${item.record.done ? "✓ Pedido Feito" : "Marcar Feito"}
+          </button>
+          <button class="btn-skip ${isSkipped ? "active" : ""}">
+            ${isSkipped ? "✓ Não Pedir (Desfazer)" : "Não Pedir"}
+          </button>
+          <button class="btn-note">${item.record.note ? "Editar nota" : "+ Nota / Nº Enc."}</button>
+        </div>
+      `;
+
+      card.querySelector(".btn-check").addEventListener("click", () => {
+        toggleOrderDone(item.key);
+      });
+      card.querySelector(".btn-skip").addEventListener("click", () => {
+        toggleOrderSkip(item.key);
+      });
+      card.querySelector(".btn-note").addEventListener("click", () => {
+        openNoteModal(item);
+      });
+
+      return card;
+    };
+
+    // Group active orders by cutoff time
     let currentCutoff = null;
-    for (const item of filteredOrders) {
+    for (const item of activeOrders) {
       if (item.supplier.cutoff !== currentCutoff) {
         currentCutoff = item.supplier.cutoff;
         const minsLeft = isToday ? minutesBetween(nowHHMM, currentCutoff) : 999;
@@ -2695,50 +2855,50 @@ function renderDayView() {
         ordersList.appendChild(groupLabel);
       }
 
-      const minsLeft = isToday ? minutesBetween(nowHHMM, item.supplier.cutoff) : 999;
-      const isOverdue = isToday && !item.record.done && minsLeft < 0;
-      const isSoon = isToday && !item.record.done && minsLeft >= 0 && minsLeft <= 60;
+      ordersList.appendChild(buildOrderCard(item));
+    }
 
-      const card = document.createElement("div");
-      card.className = `op-card ${item.record.done ? "is-done" : ""} ${isOverdue ? "is-overdue" : isSoon ? "is-soon" : ""}`;
-
-      const arrivalText = `Chega ${DAY_NAMES[item.arrivalDate.getDay()]} (${formatShortDate(item.arrivalDate)})`;
-      const timeBadgeClass = isOverdue ? "overdue" : isSoon ? "soon" : "";
-
-      card.innerHTML = `
-        <div class="op-card-main">
-          <div class="op-title">${escapeHtml(item.supplier.name)}</div>
-          <div class="op-meta">
-            <span class="pill pill-time ${timeBadgeClass}">⏰ Até ${item.supplier.cutoff}</span>
-            <span class="pill pill-arrival">🚚 ${arrivalText}</span>
-            ${item.rule.note === "SOS" ? `<span class="pill pill-sos">🚨 SOS</span>` : ""}
-            ${item.supplier.specialNote ? `<span class="pill pill-warn">ℹ️ ${escapeHtml(item.supplier.specialNote)}</span>` : ""}
-            ${item.record.done && item.record.timestamp ? `<span class="pill pill-done-info">✓ Feito às ${item.record.timestamp}</span>` : ""}
-          </div>
-          ${item.record.note ? `<div class="op-note-preview">📝 ${escapeHtml(item.record.note)}</div>` : ""}
-        </div>
-        <div class="op-card-actions">
-          <button class="btn-check ${item.record.done ? "checked" : ""}">
-            ${item.record.done ? "✓ Pedido Feito" : "Marcar Feito"}
-          </button>
-          <button class="btn-note">${item.record.note ? "Editar nota" : "+ Nota / Nº Enc."}</button>
-        </div>
-      `;
-
-      card.querySelector(".btn-check").addEventListener("click", () => {
-        toggleOrderDone(item.key);
-      });
-      card.querySelector(".btn-note").addEventListener("click", () => {
-        openNoteModal(item);
-      });
-
-      ordersList.appendChild(card);
+    // Render skipped orders at the bottom, faded
+    if (skippedOrders.length > 0) {
+      const skippedLabel = document.createElement("div");
+      skippedLabel.className = "cutoff-group-label";
+      skippedLabel.style.marginTop = "8px";
+      skippedLabel.innerHTML = `<span>🚫 Não Pedir (${skippedOrders.length})</span><span></span>`;
+      ordersList.appendChild(skippedLabel);
+      for (const item of skippedOrders) {
+        ordersList.appendChild(buildOrderCard(item));
+      }
     }
   }
 
   // 4. Filter & Render Deliveries
-  const filteredDeliveries = allDeliveries.filter(item => {
+  const searchDeliveries = allDeliveries.filter(item => {
     if (search && !item.supplier.name.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const pendingDelivCount = searchDeliveries.filter(d => !d.delivRecord.received && !d.delivRecord.notArrived).length;
+  const receivedDelivCount = searchDeliveries.filter(d => d.delivRecord.received).length;
+  const notArrivedDelivCount = searchDeliveries.filter(d => d.delivRecord.notArrived).length;
+
+  const delivTabsEl = document.getElementById("deliveryTabs");
+  delivTabsEl.innerHTML = `
+    <button class="deliv-tab ${state.deliveryTab === "all" ? "active" : ""}" data-dtab="all">Todas (${searchDeliveries.length})</button>
+    <button class="deliv-tab ${state.deliveryTab === "pending" ? "active" : ""}" data-dtab="pending">Pendentes (${pendingDelivCount})</button>
+    <button class="deliv-tab ${state.deliveryTab === "received" ? "active" : ""}" data-dtab="received">Recebidas (${receivedDelivCount})</button>
+    <button class="deliv-tab tab-danger ${state.deliveryTab === "not_arrived" ? "active" : ""}" data-dtab="not_arrived">Não Chegou (${notArrivedDelivCount})</button>
+  `;
+  delivTabsEl.querySelectorAll(".deliv-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.deliveryTab = btn.dataset.dtab;
+      renderDayView();
+    });
+  });
+
+  const filteredDeliveries = searchDeliveries.filter(item => {
+    if (state.deliveryTab === "pending") return !item.delivRecord.received && !item.delivRecord.notArrived;
+    if (state.deliveryTab === "received") return Boolean(item.delivRecord.received);
+    if (state.deliveryTab === "not_arrived") return Boolean(item.delivRecord.notArrived);
     return true;
   });
 
@@ -2746,17 +2906,23 @@ function renderDayView() {
   const deliveriesList = document.getElementById("deliveriesList");
 
   if (filteredDeliveries.length === 0) {
-    deliveriesList.innerHTML = `<div class="empty-state">Sem entregas previstas para este dia.</div>`;
+    const emptyMsg = state.deliveryTab === "not_arrived"
+      ? "Nenhuma entrega marcada como 'Não Chegou'."
+      : "Sem entregas previstas para mostrar.";
+    deliveriesList.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
   } else {
     deliveriesList.innerHTML = "";
     for (const item of filteredDeliveries) {
+      const isNotArrived = Boolean(item.delivRecord.notArrived);
       const card = document.createElement("div");
-      card.className = `op-card ${item.delivRecord.received ? "is-done" : ""}`;
+      card.className = `op-card ${item.delivRecord.received ? "is-done" : ""} ${isNotArrived ? "is-not-arrived" : ""}`;
 
       const originLabel = `Pedido de ${DAY_SHORT[item.originDate.getDay()]} (${formatShortDate(item.originDate)})`;
       const orderStatusBadge = item.orderRecord.done
         ? `<span class="pill pill-done-info">✓ Pedido feito${item.orderRecord.timestamp ? ` (${item.orderRecord.timestamp})` : ""}</span>`
-        : `<span class="pill pill-warn">⏳ Pedido não marcado</span>`;
+        : item.orderRecord.skip
+          ? `<span class="pill pill-time">🚫 Não pedir</span>`
+          : `<span class="pill pill-warn">⏳ Pedido não marcado</span>`;
 
       card.innerHTML = `
         <div class="op-card-main">
@@ -2766,6 +2932,7 @@ function renderDayView() {
             ${orderStatusBadge}
             ${item.rule.note === "SOS" ? `<span class="pill pill-sos">🚨 SOS</span>` : ""}
             ${item.delivRecord.received && item.delivRecord.timestamp ? `<span class="pill pill-done-info">📦 Recebido às ${item.delivRecord.timestamp}</span>` : ""}
+            ${isNotArrived ? `<span class="pill pill-sos">✕ Não chegou${item.delivRecord.timestamp ? ` (${item.delivRecord.timestamp})` : ""}</span>` : ""}
           </div>
           ${item.orderRecord.note ? `<div class="op-note-preview">📝 ${escapeHtml(item.orderRecord.note)}</div>` : ""}
         </div>
@@ -2773,11 +2940,17 @@ function renderDayView() {
           <button class="btn-check btn-check-deliv ${item.delivRecord.received ? "checked" : ""}">
             ${item.delivRecord.received ? "✓ Recebido" : "Confirmar Chegada"}
           </button>
+          <button class="btn-not-arrived ${isNotArrived ? "active" : ""}">
+            ${isNotArrived ? "✕ Não Chegou" : "Não Chegou"}
+          </button>
         </div>
       `;
 
       card.querySelector(".btn-check-deliv").addEventListener("click", () => {
         toggleDeliveryReceived(item.delivKey);
+      });
+      card.querySelector(".btn-not-arrived").addEventListener("click", () => {
+        toggleDeliveryNotArrived(item.delivKey);
       });
 
       deliveriesList.appendChild(card);
@@ -2786,18 +2959,42 @@ function renderDayView() {
 }
 
 function toggleOrderDone(key) {
-  const existing = state.orders[key] || { done: false, timestamp: null, note: "" };
+  const existing = state.orders[key] || { done: false, skip: false, timestamp: null, note: "" };
   existing.done = !existing.done;
+  if (existing.done) existing.skip = false;
   existing.timestamp = existing.done ? getCurrentTimeHHMM() : null;
   state.orders[key] = existing;
   saveOrders();
   renderAll();
 }
 
+function toggleOrderSkip(key) {
+  const existing = state.orders[key] || { done: false, skip: false, timestamp: null, note: "" };
+  existing.skip = !existing.skip;
+  if (existing.skip) {
+    existing.done = false;
+    existing.timestamp = null;
+  }
+  state.orders[key] = existing;
+  saveOrders();
+  renderAll();
+}
+
 function toggleDeliveryReceived(key) {
-  const existing = state.deliveries[key] || { received: false, timestamp: null };
+  const existing = state.deliveries[key] || { received: false, notArrived: false, timestamp: null };
   existing.received = !existing.received;
+  if (existing.received) existing.notArrived = false;
   existing.timestamp = existing.received ? getCurrentTimeHHMM() : null;
+  state.deliveries[key] = existing;
+  saveDeliveries();
+  renderAll();
+}
+
+function toggleDeliveryNotArrived(key) {
+  const existing = state.deliveries[key] || { received: false, notArrived: false, timestamp: null };
+  existing.notArrived = !existing.notArrived;
+  if (existing.notArrived) existing.received = false;
+  existing.timestamp = existing.notArrived ? getCurrentTimeHHMM() : null;
   state.deliveries[key] = existing;
   saveDeliveries();
   renderAll();
