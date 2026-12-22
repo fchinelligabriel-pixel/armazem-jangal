@@ -2668,6 +2668,7 @@ function getDeliveriesForDate(date) {
       const originISO = toISODate(originDate);
       const orderKey = `${originISO}__${sup.id}`;
       const orderRecord = state.orders[orderKey] || { done: false, timestamp: null, note: "" };
+      if (orderRecord.skip) continue;
 
       const delivKey = `${iso}__${sup.id}__${originISO}`;
       const delivRecord = state.deliveries[delivKey] || { received: false, timestamp: null };
