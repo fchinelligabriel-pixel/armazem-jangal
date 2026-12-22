@@ -1,12 +1,27 @@
 import { createClient } from "@supabase/supabase-js";
+import { verifySessionToken } from "./_session.js";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  }
 );
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+
+  const authHeader = req.headers.authorization || req.headers.Authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const user = verifySessionToken(token);
+
+  if (!user) {
+    return res.status(401).json({ error: "Não autorizado. Faça login." });
+  }
 
   if (req.method === "GET") {
     const { data, error } = await supabase

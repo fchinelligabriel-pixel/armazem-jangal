@@ -1271,10 +1271,93 @@ body {
   }
 }
 
+/* ==================== LOGIN SCREEN ==================== */
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 28px 24px;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.login-header .brand-logo {
+  height: 54px;
+  margin-bottom: 10px;
+}
+
+.login-header h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.login-header p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.login-error {
+  display: none;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.login-error.visible {
+  display: block;
+}
+
 </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Login Screen -->
+  <div id="loginScreen" class="login-screen" style="display:none;">
+    <div class="login-card">
+      <div class="login-header">
+        <img src="data:image/png;base64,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" alt="Jângal - fresh by nature" class="brand-logo" />
+        <h2>Armazem Jangal</h2>
+        <p>Inicie sessão para aceder ao sistema</p>
+      </div>
+      <div id="loginError" class="login-error"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="seu.email@gmail.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Senha</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width:100%;margin-top:6px;">
+          Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="topbar-left">
@@ -1300,6 +1383,9 @@ body {
         </button>
         <button class="btn btn-primary" id="btnAddSupplier">
           + Novo Fornecedor
+        </button>
+        <button class="btn btn-danger-outline" id="btnLogout" title="Terminar sessão" style="display:none;">
+          🚪 Sair
         </button>
       </div>
     </header>
@@ -2244,7 +2330,94 @@ function loadState() {
 }
 
 const isOnlineHost = window.location.protocol.startsWith("http");
+const AUTH_STORAGE_KEY = "armazem_auth_v1";
 let lastCloudUpdatedAt = null;
+let authSession = null;
+
+function getSavedAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAuth(session) {
+  authSession = session;
+  if (session) {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  } else {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  }
+}
+
+function showLoginScreen(errorMsg = "") {
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("appShell").style.display = "none";
+  const errEl = document.getElementById("loginError");
+  if (errorMsg) {
+    errEl.textContent = errorMsg;
+    errEl.classList.add("visible");
+  } else {
+    errEl.textContent = "";
+    errEl.classList.remove("visible");
+  }
+}
+
+function showAppShell() {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("appShell").style.display = "block";
+  const logoutBtn = document.getElementById("btnLogout");
+  if (logoutBtn && isOnlineHost) {
+    logoutBtn.style.display = "inline-flex";
+  }
+}
+
+async function refreshAuthSession() {
+  const saved = authSession || getSavedAuth();
+  if (!saved?.refresh_token) return false;
+  try {
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "refresh", refresh_token: saved.refresh_token })
+    });
+    if (!res.ok) {
+      saveAuth(null);
+      return false;
+    }
+    const data = await res.json();
+    saveAuth({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      email: data.user?.email || saved.email
+    });
+    return true;
+  } catch {
+    // Em caso de falha de rede momentânea, mantém a sessão local existente
+    authSession = saved;
+    return Boolean(saved.access_token);
+  }
+}
+
+async function authFetch(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (authSession?.access_token) {
+    headers.set("Authorization", `Bearer ${authSession.access_token}`);
+  }
+  let res = await fetch(url, { ...options, headers });
+  if (res.status === 401 && isOnlineHost) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed && authSession?.access_token) {
+      headers.set("Authorization", `Bearer ${authSession.access_token}`);
+      res = await fetch(url, { ...options, headers });
+    } else {
+      showLoginScreen("A sua sessão expirou. Por favor, inicie sessão novamente.");
+    }
+  }
+  return res;
+}
 
 function setSyncBadge(mode, text) {
   const badge = document.getElementById("syncBadge");
@@ -2254,9 +2427,9 @@ function setSyncBadge(mode, text) {
 }
 
 async function syncFromCloud() {
-  if (!isOnlineHost) return;
+  if (!isOnlineHost || !authSession?.access_token) return;
   try {
-    const res = await fetch("/api/sync", { cache: "no-store" });
+    const res = await authFetch("/api/sync", { cache: "no-store" });
     if (!res.ok) throw new Error("Sync unavailable");
     const data = await res.json();
     if (data.updatedAt && data.updatedAt !== lastCloudUpdatedAt) {
@@ -2282,10 +2455,10 @@ async function syncFromCloud() {
 }
 
 async function pushToCloud(payload) {
-  if (!isOnlineHost) return;
+  if (!isOnlineHost || !authSession?.access_token) return;
   setSyncBadge("syncing", "🔄 A guardar...");
   try {
-    const res = await fetch("/api/sync", {
+    const res = await authFetch("/api/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -3162,17 +3335,89 @@ function initTheme() {
 }
 
 // ==================== BOOTSTRAP ====================
-initTheme();
-loadState();
-initEvents();
-updateClock();
-setInterval(updateClock, 30000);
-renderAll();
-if (isOnlineHost) {
-  syncFromCloud();
-  setInterval(syncFromCloud, 10000);
-  window.addEventListener("focus", syncFromCloud);
+let appInitialized = false;
+let syncTimerId = null;
+
+function startApp() {
+  showAppShell();
+  if (!appInitialized) {
+    appInitialized = true;
+    loadState();
+    initEvents();
+    updateClock();
+    setInterval(updateClock, 30000);
+  }
+  renderAll();
+  if (isOnlineHost) {
+    syncFromCloud();
+    if (!syncTimerId) {
+      syncTimerId = setInterval(syncFromCloud, 10000);
+      window.addEventListener("focus", syncFromCloud);
+    }
+  }
 }
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btnLoginSubmit");
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const errEl = document.getElementById("loginError");
+  errEl.classList.remove("visible");
+  btn.disabled = true;
+  btn.textContent = "A entrar...";
+
+  try {
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Erro ao iniciar sessão.");
+    }
+    saveAuth({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      email: data.user?.email || email
+    });
+    document.getElementById("loginPassword").value = "";
+    startApp();
+  } catch (err) {
+    errEl.textContent = err.message || "Credenciais inválidas.";
+    errEl.classList.add("visible");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Entrar";
+  }
+});
+
+document.getElementById("btnLogout").addEventListener("click", () => {
+  saveAuth(null);
+  showLoginScreen("");
+});
+
+async function bootstrap() {
+  initTheme();
+  if (!isOnlineHost) {
+    startApp();
+    return;
+  }
+
+  document.getElementById("appShell").style.display = "none";
+  const saved = getSavedAuth();
+  if (saved?.refresh_token) {
+    const ok = await refreshAuthSession();
+    if (ok) {
+      startApp();
+      return;
+    }
+  }
+  showLoginScreen("");
+}
+
+bootstrap();
 
 </script>
 </body>
