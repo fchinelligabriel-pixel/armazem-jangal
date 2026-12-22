@@ -2523,18 +2523,22 @@ async function authFetch(url, options = {}) {
   return res;
 }
 
-function setSyncBadge(mode, text) {
+function setSyncBadge(mode, text, title = "Estado da sincronização na nuvem (clique para atualizar)") {
   const badge = document.getElementById("syncBadge");
   if (!badge) return;
   badge.className = `sync-badge ${mode}`;
   badge.textContent = text;
+  badge.title = title;
 }
 
 async function syncFromCloud() {
   if (!isOnlineHost || !authSession?.access_token) return;
   try {
     const res = await authFetch("/api/sync", { cache: "no-store" });
-    if (!res.ok) throw new Error("Sync unavailable");
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status} ${errText}`);
+    }
     const data = await res.json();
     if (data.updatedAt && data.updatedAt !== lastCloudUpdatedAt) {
       lastCloudUpdatedAt = data.updatedAt;
@@ -2542,19 +2546,19 @@ async function syncFromCloud() {
         state.suppliers = data.suppliers;
         localStorage.setItem(STORAGE_KEYS.suppliers, JSON.stringify(state.suppliers));
       }
-      if (data.orders) {
-        state.orders = { ...state.orders, ...data.orders };
+      if (data.orders && typeof data.orders === "object") {
+        state.orders = data.orders;
         localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders));
       }
-      if (data.deliveries) {
-        state.deliveries = { ...state.deliveries, ...data.deliveries };
+      if (data.deliveries && typeof data.deliveries === "object") {
+        state.deliveries = data.deliveries;
         localStorage.setItem(STORAGE_KEYS.deliveries, JSON.stringify(state.deliveries));
       }
       renderAll();
     }
-    setSyncBadge("synced", "☁️ Sincronizado");
-  } catch {
-    setSyncBadge("", "💾 Local");
+    setSyncBadge("synced", "☁️ Sincronizado", `Última atualização: ${new Date().toLocaleTimeString()} (clique para atualizar)`);
+  } catch (err) {
+    setSyncBadge("", "⚠️ Erro sync", `Falha ao sincronizar: ${err.message}`);
   }
 }
 
@@ -2567,12 +2571,23 @@ async function pushToCloud(payload) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error("Sync failed");
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status} ${errText}`);
+    }
     const data = await res.json();
     lastCloudUpdatedAt = data.updatedAt;
-    setSyncBadge("synced", "☁️ Sincronizado");
-  } catch {
-    setSyncBadge("", "💾 Local (offline)");
+    if (data.orders && typeof data.orders === "object") {
+      state.orders = data.orders;
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders));
+    }
+    if (data.deliveries && typeof data.deliveries === "object") {
+      state.deliveries = data.deliveries;
+      localStorage.setItem(STORAGE_KEYS.deliveries, JSON.stringify(state.deliveries));
+    }
+    setSyncBadge("synced", "☁️ Sincronizado", `Guardado na nuvem às ${new Date().toLocaleTimeString()}`);
+  } catch (err) {
+    setSyncBadge("", "⚠️ Erro ao guardar", `Falha ao gravar: ${err.message}`);
   }
 }
 
@@ -2582,14 +2597,22 @@ function saveSuppliers() {
   pushToCloud({ suppliers: state.suppliers });
 }
 
-function saveOrders() {
+function saveOrders(changedKey = null) {
   localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders));
-  pushToCloud({ orders: state.orders });
+  if (changedKey) {
+    pushToCloud({ orders: { [changedKey]: state.orders[changedKey] } });
+  } else {
+    pushToCloud({ orders: state.orders });
+  }
 }
 
-function saveDeliveries() {
+function saveDeliveries(changedKey = null) {
   localStorage.setItem(STORAGE_KEYS.deliveries, JSON.stringify(state.deliveries));
-  pushToCloud({ deliveries: state.deliveries });
+  if (changedKey) {
+    pushToCloud({ deliveries: { [changedKey]: state.deliveries[changedKey] } });
+  } else {
+    pushToCloud({ deliveries: state.deliveries });
+  }
 }
 
 // ==================== DOMAIN QUERIES ====================
@@ -2964,7 +2987,7 @@ function toggleOrderDone(key) {
   if (existing.done) existing.skip = false;
   existing.timestamp = existing.done ? getCurrentTimeHHMM() : null;
   state.orders[key] = existing;
-  saveOrders();
+  saveOrders(key);
   renderAll();
 }
 
@@ -2976,7 +2999,7 @@ function toggleOrderSkip(key) {
     existing.timestamp = null;
   }
   state.orders[key] = existing;
-  saveOrders();
+  saveOrders(key);
   renderAll();
 }
 
@@ -2986,7 +3009,7 @@ function toggleDeliveryReceived(key) {
   if (existing.received) existing.notArrived = false;
   existing.timestamp = existing.received ? getCurrentTimeHHMM() : null;
   state.deliveries[key] = existing;
-  saveDeliveries();
+  saveDeliveries(key);
   renderAll();
 }
 
@@ -2996,7 +3019,7 @@ function toggleDeliveryNotArrived(key) {
   if (existing.notArrived) existing.received = false;
   existing.timestamp = existing.notArrived ? getCurrentTimeHHMM() : null;
   state.deliveries[key] = existing;
-  saveDeliveries();
+  saveDeliveries(key);
   renderAll();
 }
 
@@ -3548,8 +3571,16 @@ function startApp() {
   if (isOnlineHost) {
     syncFromCloud();
     if (!syncTimerId) {
-      syncTimerId = setInterval(syncFromCloud, 10000);
+      syncTimerId = setInterval(syncFromCloud, 3000);
       window.addEventListener("focus", syncFromCloud);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncFromCloud();
+      });
+      const syncBadge = document.getElementById("syncBadge");
+      if (syncBadge) {
+        syncBadge.style.cursor = "pointer";
+        syncBadge.addEventListener("click", syncFromCloud);
+      }
     }
   }
 }
