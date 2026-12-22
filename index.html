@@ -387,14 +387,19 @@ body {
 
 .wp-day {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   color: var(--text);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-.wp-date {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-bottom: 6px;
+.wp-date-inline {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--primary);
 }
 
 .wp-stats {
@@ -2746,8 +2751,7 @@ function renderDayView() {
     const btn = document.createElement("button");
     btn.className = `weekday-pill ${iso === selectedISO ? "active" : ""} ${iso === todayISO ? "is-today" : ""}`;
     btn.innerHTML = `
-      <div class="wp-day">${DAY_NAMES[d.getDay()]}</div>
-      <div class="wp-date">${formatShortDate(d)}</div>
+      <div class="wp-day">${DAY_NAMES[d.getDay()]} <span class="wp-date-inline">${formatShortDate(d)}</span></div>
       <div class="wp-stats">
         <span class="wp-stat-order">🛒 ${doneCount}/${orders.length}</span>
         <span class="wp-stat-deliv">🚚 ${delivs.length}</span>
@@ -2774,8 +2778,8 @@ function renderDayView() {
   document.getElementById("dayKpis").innerHTML = `
     <div class="kpi-card">
       <div class="kpi-label">Data Selecionada</div>
-      <div class="kpi-value" style="font-size:1.15rem">${DAY_NAMES[state.selectedDate.getDay()]}</div>
-      <div class="kpi-sub">${formatShortDate(state.selectedDate)}/${state.selectedDate.getFullYear()} • Semana ${getWeekOfMonth(state.selectedDate)}</div>
+      <div class="kpi-value" style="font-size:1.45rem">${DAY_NAMES[state.selectedDate.getDay()]} <span style="color:var(--primary)">${formatShortDate(state.selectedDate)}</span></div>
+      <div class="kpi-sub">${state.selectedDate.getFullYear()} • Semana ${getWeekOfMonth(state.selectedDate)}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Pedidos a Fazer</div>
@@ -3044,10 +3048,10 @@ function renderWeekView() {
     col.innerHTML = `
       <div class="week-col-head">
         <div class="week-col-title">
-          <span>${DAY_NAMES[d.getDay()]}</span>
+          <span>${DAY_NAMES[d.getDay()]} <span style="color:var(--primary);font-size:1.05rem">${formatShortDate(d)}</span></span>
           <span style="font-size:0.8rem;color:var(--primary)">${doneCount}/${orders.length}</span>
         </div>
-        <div class="week-col-date">${formatShortDate(d)}/${d.getFullYear()}</div>
+        <div class="week-col-date">${d.getFullYear()}</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
       </div>
       <div class="week-col-body">
